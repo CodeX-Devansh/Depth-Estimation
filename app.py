@@ -40,7 +40,11 @@ try:
     print(f"Using device: {device}")
 
     # Use a writable directory for the PyTorch Hub cache
-    TORCH_CACHE = "/tmp/torch_hub"
+    TORCH_CACHE = os.path.join(
+    os.environ.get("TORCH_HOME", "/tmp/torch_cache"),
+    "hub"
+    )
+
     os.makedirs(TORCH_CACHE, exist_ok=True)
     torch.hub.set_dir(TORCH_CACHE)
 
@@ -236,9 +240,3 @@ if __name__ == "__main__":
         reload=True # Keep reload=True for local development ease
         # log_level="info" # Optional: Set log level
     )
-
-    # NOTE FOR DEPLOYMENT:
-    # Production servers (like Gunicorn with Uvicorn workers) are typically used
-    # in deployment and configured separately (e.g., via Procfile or platform settings).
-    # They usually bind to host="0.0.0.0" and use a $PORT environment variable.
-    # This __main__ block is NOT executed by those servers.
