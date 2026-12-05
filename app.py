@@ -34,12 +34,29 @@ MODEL_TYPE = "DPT_Hybrid"
 # --- Model Loading ---
 print("Loading MiDaS model...")
 start_load_time = time.time()
+
 try:
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
     print(f"Using device: {device}")
 
-    midas_model = torch.hub.load("intel-isl/MiDaS", MODEL_TYPE)
-    midas_transforms = torch.hub.load("intel-isl/MiDaS", "transforms")
+    # Use a writable directory for the PyTorch Hub cache
+    TORCH_CACHE = "/tmp/torch_hub"
+    os.makedirs(TORCH_CACHE, exist_ok=True)
+    torch.hub.set_dir(TORCH_CACHE)
+
+    # Load MiDaS model without interactive trust confirmation
+    midas_model = torch.hub.load(
+        "intel-isl/MiDaS",
+        MODEL_TYPE,
+        trust_repo=True
+    )
+
+    # Load preprocessing transforms
+    midas_transforms = torch.hub.load(
+        "intel-isl/MiDaS",
+        "transforms",
+        trust_repo=True
+    )
 
     if MODEL_TYPE == "MiDaS_small":
         transform = midas_transforms.small_transform
@@ -48,15 +65,24 @@ try:
 
     midas_model.to(device)
     midas_model.eval()
+
     load_time = time.time() - start_load_time
-    print(f"MiDaS model '{MODEL_TYPE}' loaded successfully in {load_time:.2f} seconds.")
+
+    print(
+        f"MiDaS model '{MODEL_TYPE}' loaded successfully "
+        f"in {load_time:.2f} seconds."
+    )
 
 except Exception as e:
-    print(f"FATAL ERROR: Could not load MiDaS model '{MODEL_TYPE}' from torch.hub.")
+    print(f"FATAL ERROR: Could not load MiDaS model '{MODEL_TYPE}'.")
     print(f"Error details: {e}")
-    print("Please ensure internet connectivity and correct MODEL_TYPE.")
+
+    import traceback
+    traceback.print_exc()
+
     import sys
     sys.exit(1)
+
 
 # --- Helper Function: Depth Prediction ---
 def predict_depth(image_path: str, output_dir: str, colormap: str = 'plasma') -> str:
